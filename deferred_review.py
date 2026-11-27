@@ -232,7 +232,7 @@ def run(core, row, session):
                         description = job['metadata'].get('description') or ''
                         job['desc'] = description
                         reason = (core.job_ok(row['title'], row['company'], description)
-                                  or ('applied_elsewhere' if core.applied_elsewhere(history, row['title'], row['company']) else None))
+                                  or ('applied_elsewhere' if core.applied_elsewhere(history, row['title'], row['company'], job_id=session.job_id, url=row['apply_url']) else None))
                         if reason:
                             core.record_relevance_decision(history, session.job_id, row['title'], row['company'], reason, row['job_url'], description)
                             result = history[session.job_id]['status']

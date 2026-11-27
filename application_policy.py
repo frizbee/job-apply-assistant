@@ -64,8 +64,9 @@ def activate(core):
                               posted_within_hours=None, pages_per_search=None, experience_levels=[])
     core.CFG.setdefault('resume_match', {}).update(enabled=True, minimum_percent=70)
     core.SETTINGS['linkedin_experience_levels'] = []
-    for name in ('linkedin', 'indeed', 'wellfound', 'remoteok', 'himalayas', 'weworkremotely'):
-        core.CFG['sources'][name] = name == 'linkedin'
+    for name in ('linkedin', 'indeed', 'wellfound', 'remoteok', 'himalayas', 'weworkremotely', 'railsjobs'):
+        core.CFG['sources'][name] = True
+    core.CFG['sources']['indeed_easy_apply_only'] = False
     core.EXTERNAL = True
 
 

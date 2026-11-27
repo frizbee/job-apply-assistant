@@ -214,10 +214,11 @@ class IndeedAdapter(PlatformAdapter):
     def indeed(self, page):
         cfg = self.core.CFG['sources']
         domain = cfg.get('indeed_domain', 'www.indeed.com')
-        days = max(1, self.core.CFG['search']['posted_within_hours'] // 24)
+        hours = self.core.CFG['search']['posted_within_hours']
+        age_filter = '' if hours is None else f'&fromage={max(1, hours // 24)}'
         seen = set()
         for kw in self.core.CFG['search']['keywords']:
-            url = f'https://{domain}/jobs?q={quote_plus(kw)}&l=Remote&fromage={days}&sort=date'
+            url = f'https://{domain}/jobs?q={quote_plus(kw)}&l=Remote{age_filter}&sort=date'
             if not self.services.goto(page, url, 'Indeed'):
                 return
             cards = page.locator('[data-jk]').evaluate_all("els => els.map(e => [e.getAttribute('data-jk'), (e.closest('li, .job_seen_beacon, td') || e).innerText])")

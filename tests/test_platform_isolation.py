@@ -57,7 +57,7 @@ class PlatformIsolationTests(unittest.TestCase):
 
     def test_board_adapters_do_not_import_each_others_business_logic(self):
         root = Path(__file__).resolve().parents[1] / 'platforms'
-        boards = {'linkedin', 'wellfound', 'indeed', 'remoteok', 'himalayas', 'weworkremotely'}
+        boards = {'linkedin', 'wellfound', 'indeed', 'remoteok', 'himalayas', 'weworkremotely', 'railsjobs'}
         for board in boards:
             tree = ast.parse((root / (board + '.py')).read_text(encoding='utf-8'))
             for node in ast.walk(tree):

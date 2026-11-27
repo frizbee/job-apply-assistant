@@ -54,6 +54,22 @@ class PolicyTests(SafetyTest):
         with self.assertRaisesRegex(ValueError, 'differs'):
             policy.activate(apply)
 
+    def test_same_title_is_not_a_duplicate_but_same_listing_is(self):
+        history = {'1': {'status': 'submission_unconfirmed', 'key': apply.job_key('Engineer', 'Example'),
+                         'url': 'https://applicants.bairesdev.com/job/494/308543/apply?utm_source=old'}}
+        self.assertFalse(apply.applied_elsewhere(history, 'Engineer', 'Example', job_id='2'))
+        self.assertTrue(apply.applied_elsewhere(history, 'Engineer', 'Example', job_id='1'))
+        self.assertTrue(apply.applied_elsewhere(history, 'Other title', 'Example', job_id='2',
+            url='https://applicants.bairesdev.com/job/494/308543/apply'))
+        self.assertFalse(apply.applied_elsewhere(history, 'Engineer', 'Example', job_id='2',
+            url='https://applicants.bairesdev.com/job/494/999999/apply'))
+
+    def test_shared_signup_and_untrusted_hosts_have_no_listing_identity(self):
+        for url in ['https://applicants.bairesdev.com/signup',
+                    'https://applicants.bairesdev.com.evil.test/job/494/308543/apply',
+                    'http://applicants.bairesdev.com/job/494/308543/apply']:
+            self.assertIsNone(apply.application_identity.listing_key(url, apply))
+
     def test_invalid_policy_switch_is_not_treated_as_permission(self):
         apply.CFG['application_policy']['enabled'] = 'false'
         with self.assertRaises(ValueError):

@@ -30,7 +30,7 @@ REVIEW_SESSION = None
 # It covers preparation and the whole run, not just Thread.start().
 ACTIVITY_LOCK = threading.Lock()
 REQUIRED = ["first_name", "last_name", "email", "phone_intl", "city", "country"]  # Commonly required application details.
-SOURCE_NAMES = ["linkedin", "wellfound", "indeed", "remoteok", "himalayas", "weworkremotely"]
+SOURCE_NAMES = ["linkedin", "wellfound", "indeed", "remoteok", "himalayas", "weworkremotely", "railsjobs"]
 
 
 def busy_error() -> dict:
@@ -714,7 +714,7 @@ const T = {
   levels:{1:"Ana dil / iki dilli", 2:"Akıcı / profesyonel", 3:"Orta / konuşma", 4:"Temel"},
    err_analyze_failed:"CV otomatik okunamadı. Bilgilerini kendin doldurabilirsin.", err_invalid_profile:"Geçersiz profil. Bilgilerini kontrol et veya CV'yi yeniden oku.", err_invalid_settings:"Geçersiz çalışma ayarları. Seçenekleri kontrol et.", err_startup_failed:"Başlatılamadı. Kaydı kontrol edip tekrar dene.", err_busy:"Başka bir işlem devam ediyor. Tamamlanmasını bekle.", err_no_titles:"En az bir pozisyon yaz.", err_missing:"Kırmızı işaretli alanları doldur. Başvuru formları bunları her zaman soruyor.", err_already_running:"Zaten çalışıyor." },
 };
-const SOURCES = { linkedin:"LinkedIn (Easy Apply)", wellfound:"Wellfound", indeed:"Indeed", remoteok:"Remote OK", himalayas:"Himalayas", weworkremotely:"We Work Remotely" };
+const SOURCES = { linkedin:"LinkedIn (Easy Apply)", wellfound:"Wellfound", indeed:"Indeed", remoteok:"Remote OK", himalayas:"Himalayas", weworkremotely:"We Work Remotely", railsjobs:"Rails Job Board" };
 const REGIONS = ["United States", "Canada", "Latin America", "European Union", "European Economic Area", "EMEA"];
 const validLanguage = value => Object.prototype.hasOwnProperty.call(T, value);
 let lang = "en", S = null, logFrom = 0, poll = null, uiClosed = false, activeReview = null;

@@ -15,6 +15,7 @@ from platforms.himalayas import HimalayasAdapter
 from platforms.weworkremotely import WeWorkRemotelyAdapter
 from platforms.wellfound import WellfoundAdapter
 from platforms.indeed import IndeedAdapter
+from platforms.railsjobs import RailsJobsAdapter
 import datetime as dt
 import html
 import json
@@ -179,6 +180,14 @@ def indeed(page):
     return IndeedAdapter(sys.modules[__name__]).indeed(page)
 
 
+def railsjobs(page):
+    return RailsJobsAdapter(sys.modules[__name__]).railsjobs(page)
+
+
+def railsjobs_details(page, job):
+    return RailsJobsAdapter(sys.modules[__name__]).prepare_job(page, job)
+
+
 # ---------------------------------------------------------------- shared source loop
 
 SOURCES = {
@@ -187,9 +196,10 @@ SOURCES = {
     "remoteok": remoteok,
     "himalayas": himalayas,
     "weworkremotely": weworkremotely,
+    "railsjobs": railsjobs,
 }
 
-DETAIL_LOADERS = {'remoteok': remoteok_details}
+DETAIL_LOADERS = {'remoteok': remoteok_details, 'railsjobs': railsjobs_details}
 
 
 def run(apply_module, page, applied: dict, count: int) -> int:
@@ -230,7 +240,7 @@ def run(apply_module, page, applied: dict, count: int) -> int:
                             break
                         continue
                 reason = (core.job_ok(job["title"], job["company"], job["desc"])
-                          or ("applied_elsewhere" if core.applied_elsewhere(applied, job["title"], job["company"]) else None))
+                          or ("applied_elsewhere" if core.applied_elsewhere(applied, job["title"], job["company"], job_id=job['id'], url=job['url']) else None))
                 if reason:
                     core.log(f"- skip [{reason}] {job['title']} @ {job['company']}")
                     core.record_relevance_decision(applied, job['id'], job['title'], job['company'], reason, job['url'], job['desc'])

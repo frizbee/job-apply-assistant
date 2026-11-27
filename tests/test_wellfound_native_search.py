@@ -63,6 +63,58 @@ class NativeContractTests(unittest.TestCase):
         with self.assertRaises(native.SearchUnavailable):
             native.result_jobs([], 'Engineer', 1)
 
+    def test_promoted_wrapper_uses_nested_company_and_real_listing_identity(self):
+        data = payload(applied=True)
+        result = data['data']['talent']['jobSearchResults']
+        company = result['startups']['edges'][0]['node']
+        company['__typename'] = 'StartupSearchResult'
+        result['startups']['edges'][0]['node'] = {
+            '__typename': 'PromotedResult', 'id': 'advertisement-id',
+            'promotionId': 'promotion-id', 'promotedStartup': company}
+        result['hasNextPage'] = True
+        before = copy.deepcopy(data)
+        jobs, more = native.result_jobs(data, 'Senior Ruby Developer', 1)
+        self.assertEqual(data, before)
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]['id'], 'wellfound:123-senior-ruby-developer')
+        self.assertEqual(jobs[0]['company'], 'Example')
+        self.assertTrue(jobs[0]['provider_applied'])
+        self.assertTrue(jobs[0]['search_provenance']['promoted'])
+        self.assertTrue(more)
+
+    def test_promoted_and_ordinary_results_can_share_a_page(self):
+        data = payload()
+        edges = data['data']['talent']['jobSearchResults']['startups']['edges']
+        promoted = copy.deepcopy(edges[0]['node'])
+        promoted.update(__typename='StartupSearchResult', name='Promoted company')
+        promoted['highlightedJobListings'][0]['id'] = '456'
+        edges.insert(0, {'node': {'__typename': 'PromotedResult', 'promotedStartup': promoted}})
+        jobs, _ = native.result_jobs(data, 'Engineer', 1)
+        self.assertEqual([job['company'] for job in jobs], ['Promoted company', 'Example'])
+        self.assertEqual([job['search_provenance']['promoted'] for job in jobs], [True, False])
+
+    def test_malformed_promoted_results_fail_closed(self):
+        for company in [None, [], {}, {'__typename': 'Unknown', 'highlightedJobListings': []}]:
+            with self.subTest(company=company):
+                data = payload()
+                data['data']['talent']['jobSearchResults']['startups']['edges'][0]['node'] = {
+                    '__typename': 'PromotedResult', 'promotedStartup': company,
+                    'name': 'Do not use wrapper data', 'highlightedJobListings': []}
+                with self.assertRaises(native.SearchUnavailable):
+                    native.result_jobs(data, 'Engineer', 1)
+
+    def test_nested_promoted_listings_keep_identity_and_applied_state_checks(self):
+        for change in [{'id': '../evil'}, {'slug': 'https://evil.test'}, {'currentUserApplied': None}]:
+            with self.subTest(change=change):
+                data = payload()
+                edges = data['data']['talent']['jobSearchResults']['startups']['edges']
+                company = edges[0]['node']
+                company['__typename'] = 'StartupSearchResult'
+                company['highlightedJobListings'][0].update(change)
+                edges[0]['node'] = {'__typename': 'PromotedResult', 'promotedStartup': company}
+                with self.assertRaises(native.SearchUnavailable):
+                    native.result_jobs(data, 'Engineer', 1)
+
 
 class ProviderIsolationTests(SafetyTest):
     def setUp(self):

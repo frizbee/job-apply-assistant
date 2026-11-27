@@ -35,9 +35,10 @@ def observation_block(core, job_id, *, company='', title=''):
     if not isinstance(data, dict) or data.get('version') != 1 or not isinstance(data.get('jobs'), dict):
         raise ValueError('Invalid application observations; do not bypass duplicate protection')
     for observed_id, entry in data['jobs'].items():
-        same_role = (company and title and entry.get('company', '').strip().casefold() == company.strip().casefold()
-                     and resume_match.normalized(entry.get('title', '')) == resume_match.normalized(title))
-        if (observed_id == job_id or same_role) and entry.get('kind') == 'possible_duplicate' and entry.get('resolved') is not True:
+        known_url = store(core).load()['jobs'].get(job_id, {}).get('application_url', '')
+        key = core.application_identity.listing_key(known_url, core)
+        same_listing = bool(key and key == core.application_identity.listing_key(entry.get('application_url', ''), core))
+        if (observed_id == job_id or same_listing) and entry.get('kind') == 'possible_duplicate' and entry.get('resolved') is not True:
             return entry
     return None
 

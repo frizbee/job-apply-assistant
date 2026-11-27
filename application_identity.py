@@ -4,7 +4,58 @@ One GUI runtime serializes active work. This is not a distributed/multi-process
 transaction coordinator; pending/unconfirmed history remains fail-closed.
 """
 import csv
+import re
+from urllib.parse import urlparse
 from platforms.registry import application_key
+
+
+def listing_key(url, core):
+    """Read-only vacancy identity. This never grants permission to fill a site."""
+    if not isinstance(url, str):
+        return None
+    try:
+        parsed = urlparse(url)
+        if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
+                or parsed.port not in (None, 443)):
+            return None
+    except ValueError:
+        return None
+    trusted = application_key(url, core)
+    if trusted:
+        return trusted
+    host = parsed.hostname.casefold()
+    path = parsed.path.rstrip('/')
+    if host in ('www.linkedin.com', 'linkedin.com'):
+        match = re.fullmatch(r'/jobs/view/(\d+)', path)
+        return 'linkedin:' + match[1] if match else None
+    if host.endswith('.breezy.hr'):
+        match = re.fullmatch(r'/p/([0-9a-f]{8,64})(?:-[^/]+)?(?:/apply)?', path)
+        return f'listing:breezy:{host}:{match[1]}' if match else None
+    if host == 'applicants.bairesdev.com':
+        match = re.fullmatch(r'/job/(\d+)/(\d+)(?:/apply)?', path)
+        return f'listing:bairesdev:{match[1]}:{match[2]}' if match else None
+    if host == 'careers.devlane.com':
+        match = re.fullmatch(r'/jobs/(\d+)(?:-[^/]+)?(?:/applications/new)?', path)
+        return f'listing:devlane:{match[1]}' if match else None
+    if host == 'buk.buk.cl':
+        match = re.fullmatch(r'/seleccions/([0-9a-f]{32,256})(?:/postular)?', path)
+        return f'listing:buk:{match[1]}' if match else None
+    return None  # Shared signup portals and unknown URL shapes are not vacancy IDs.
+
+
+def protected_listing_owner(url, history, core):
+    key = listing_key(url, core)
+    if not key:
+        return None
+    for job_id, entry in history.items():
+        status = entry.get('status', '')
+        if not (status.startswith('applied') or status in core.UNCERTAIN_STATUSES or status == 'submission_rejected'):
+            continue
+        previous = (entry.get('listing_key') or entry.get('application_key') or
+                    listing_key(entry.get('application_url') or entry.get('url', ''), core))
+        if previous == key:
+            return job_id
+    return None
 
 
 class ApplicationLedger:

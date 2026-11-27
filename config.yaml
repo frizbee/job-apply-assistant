@@ -89,6 +89,7 @@ sources:
   remoteok: true
   himalayas: true
   weworkremotely: true
+  railsjobs: true              # https://jobs.rubyonrails.org — RSS + verified job details.
 
 # Approved company forms (Greenhouse, Lever, Ashby); other sites are recorded
 # in data/manual_apply.csv. Limit confirmed sends and leave time between forms.

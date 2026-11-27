@@ -50,6 +50,14 @@ def result_jobs(payload: dict, keyword: str, page_number: int) -> tuple[list[dic
         jobs = []
         for edge in edges:
             company = edge['node']
+            promoted = isinstance(company, dict) and company.get('__typename') == 'PromotedResult'
+            if promoted:
+                # Promoted results wrap the same startup connection one level
+                # deeper. Keep its actual listings and application state, not
+                # the advertisement's ID or any unrelated recommendation.
+                company = company['promotedStartup']
+                if not isinstance(company, dict) or company.get('__typename') != 'StartupSearchResult':
+                    raise ValueError('invalid promoted startup')
             for listing in company['highlightedJobListings']:
                 job_id, slug = str(listing['id']), listing['slug']
                 if not re.fullmatch(r'\d+', job_id) or not isinstance(slug, str) or not re.fullmatch(r'[\w-]+', slug):
@@ -73,9 +81,10 @@ def result_jobs(payload: dict, keyword: str, page_number: int) -> tuple[list[dic
                              'provider_applied': listing['currentUserApplied'],
                              'native_posted_at': listing.get('liveStartAt'),
                              'native_workplace': remote.get('kind'),
-                             'native_remote': listing.get('remote'),
-                             'search_provenance': {'mode': 'native_keywords', 'keyword': keyword,
-                                                   'page': page_number, 'regions_applied': False}})
+                              'native_remote': listing.get('remote'),
+                              'search_provenance': {'mode': 'native_keywords', 'keyword': keyword,
+                                                    'page': page_number, 'regions_applied': False,
+                                                    'promoted': promoted}})
         return jobs, result['hasNextPage']
     except (KeyError, TypeError, ValueError) as e:
         raise SearchUnavailable('Wellfound returned an unrecognized or unsuccessful native search response') from e

@@ -138,7 +138,7 @@ class SessionLost(Exception):
 ATTEMPTS = {'total': 0, 'by_source': {}}
 ATTEMPT_LOCK = threading.Lock()
 CURRENT_SUBMISSION_SOURCE = ContextVar('submission_source', default=None)
-SUBMISSION_SOURCES = frozenset({'linkedin', 'indeed', 'wellfound', 'remoteok', 'himalayas', 'weworkremotely'})
+SUBMISSION_SOURCES = frozenset({'linkedin', 'indeed', 'wellfound', 'remoteok', 'himalayas', 'weworkremotely', 'railsjobs'})
 
 
 def source_for_job(job_id: str) -> str:
@@ -270,7 +270,12 @@ def job_key(title: str, company: str) -> str:
     return re.sub(r"\W+", "", f"{company}|{title}".lower())
 
 
-def applied_elsewhere(applied: dict, title: str, company: str) -> bool:
+def applied_elsewhere(applied: dict, title: str, company: str, *, job_id: str | None = None, url: str = '') -> bool:
+    if application_policy.active(sys.modules[__name__]):
+        previous = applied.get(job_id, {}) if job_id else {}
+        status = previous.get('status', '')
+        return bool(status.startswith('applied') or status in UNCERTAIN_STATUSES or status == 'submission_rejected'
+                    or application_identity.protected_listing_owner(url, applied, sys.modules[__name__]) is not None)
     key = job_key(title, company)
     return any(v.get("key") == key and (v["status"].startswith("applied")
                or v["status"] in UNCERTAIN_STATUSES) for v in applied.values())
@@ -290,6 +295,9 @@ def record(applied: dict, job_id: str, title: str, company: str, status: str, ur
         applied[job_id].update(binding)
         if 'application_alias_of' not in binding:
             applied[job_id].pop('application_alias_of', None)
+    listing = application_identity.listing_key(applied[job_id].get('application_url') or applied[job_id]['url'], sys.modules[__name__])
+    if listing:
+        applied[job_id]['listing_key'] = listing
     applied[job_id].pop('metadata_diagnostic', None)
     applied[job_id].pop('technology_diagnostic', None)
     applied[job_id].pop('title_diagnostic', None)
@@ -1468,7 +1476,8 @@ def process_job(page: Page, applied: dict, job_id: str) -> bool:
         pause(2.5, 4.5)
         title, company, desc = job_info(page)
         METRICS.mark('evaluated', job_id)
-        reason = job_ok(title, company, desc) or ("applied_elsewhere" if applied_elsewhere(applied, title, company) else None)
+        reason = job_ok(title, company, desc) or ("applied_elsewhere" if applied_elsewhere(applied, title, company,
+                  job_id=job_id, url=f'https://www.linkedin.com/jobs/view/{job_id}/') else None)
         if reason:
             log(f"- skip [{reason}] {title} @ {company}")
             record_relevance_decision(applied, job_id, title, company, reason, f'https://www.linkedin.com/jobs/view/{job_id}/', desc)

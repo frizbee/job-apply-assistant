@@ -98,7 +98,7 @@ class Assisted:
             entry = candidate_workflow.evaluate(apply, job)
             evidence = entry['assessment']
             reason = (apply.job_ok(title, company, desc) or
-                      ('applied_elsewhere' if apply.applied_elsewhere(self.history, title, company) else None) or
+                      ('applied_elsewhere' if apply.applied_elsewhere(self.history, title, company, job_id=job_id, url=url) else None) or
                       ('job_closed' if metadata.get('active') is False else None) or
                       job_metadata.eligibility_reason(metadata, None, True) or
                       (entry['status'] if entry['status'] != 'eligible' else None))
@@ -137,6 +137,12 @@ class Assisted:
             self.page.wait_for_timeout(1500)
             if not apply.safe_https_url(self.page.url):
                 return {'error': 'Unsafe external redirect; candidate preserved'}
+            owner = apply.application_identity.protected_listing_owner(self.page.url, self.history, apply)
+            if owner is not None:
+                candidate_workflow.store(apply).put(row['job_id'], status='external_duplicate',
+                    application_url=self.page.url, application_alias_of=owner,
+                    reason='Same concrete external vacancy ID is already protected in history')
+                return {'duplicate_protected': True, **self.status()}
             identity = apply.application_identity.application_key(self.page.url, apply)
             duplicate = apply.application_identity.ledger(apply).submit_blocker(identity, row['job_id'], self.history, apply)
             if duplicate:
